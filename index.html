@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>!espenner IA | Kayque Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { --neon-pink: #ff00ff; --neon-green: #00ff00; --dark-bg: #050505; }
+        body { background: var(--dark-bg); font-family: 'Inter', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: white; }
+        .glow-pink { box-shadow: 0 0 15px var(--neon-pink); }
+        .glow-green { box-shadow: 0 0 10px var(--neon-green); }
+        .ai-bubble { background: #111; border: 1px solid var(--neon-pink); border-radius: 0 15px 15px 15px; color: #eee; }
+        .user-bubble { background: var(--neon-pink); color: white; border-radius: 15px 15px 0 15px; font-weight: 600; }
+        #splash { position: fixed; inset: 0; background: #000; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.8s; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-pink); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <div class="text-center">
+            <h1 class="text-6xl font-black mb-1 tracking-tighter italic text-[#ff00ff] animate-pulse">!ESPENNER</h1>
+            <p class="text-[10px] font-bold tracking-[0.5em] text-green-400 uppercase italic">Developed by Kayque</p>
+        </div>
+    </div>
+
+    <header class="p-4 border-b-2 border-[#ff00ff] bg-black/90 flex justify-between items-center shadow-[0_0_20px_rgba(255,0,255,0.3)]">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-[#ff00ff] rounded-full flex items-center justify-center font-black text-black glow-pink">!E</div>
+            <div>
+                <h1 class="font-black text-xl italic tracking-tighter text-white">!espenner <span class="text-green-500">IA</span></h1>
+                <p class="text-[10px] font-black uppercase tracking-widest text-pink-500">Mestre: Kayque</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="text-right">
+                <div id="clock" class="text-white font-mono font-bold leading-none text-lg">00:00</div>
+                <div class="text-[8px] font-black border border-green-500 text-green-500 px-2 py-0.5 rounded mt-1 glow-green uppercase">Online</div>
+            </div>
+        </div>
+    </header>
+
+    <main id="chat-window" class="flex-1 overflow-y-auto p-4 space-y-6">
+        <div id="msg-list" class="max-w-3xl mx-auto space-y-6 pt-4 pb-24">
+            <div class="flex flex-col items-start space-y-1">
+                <span class="text-[10px] font-black text-pink-500 ml-2 uppercase italic tracking-widest">!espenner IA</span>
+                <div class="ai-bubble p-4 text-sm max-w-[90%] shadow-lg">
+                    Olá **Kayque**! Sistema carregado com sucesso. Como posso ser útil hoje?
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="p-4 bg-black border-t border-[#ff00ff]/30">
+        <div class="max-w-3xl mx-auto flex items-center gap-2">
+            <input type="text" id="userInput" placeholder="Digite sua mensagem ou peça uma imagem..." 
+                   class="flex-1 bg-[#111] border border-[#ff00ff]/50 rounded-xl py-4 px-5 outline-none text-pink-400 focus:border-[#ff00ff] transition-all">
+            <button id="btnSend" onclick="enviar()" class="bg-[#ff00ff] text-white p-4 rounded-xl shadow-[0_0_15px_#ff00ff] hover:scale-105 active:scale-95 transition-all">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // Usei a chave que você mandou, que você disse que está funcionando
+        const API_KEY = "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";
+        let memory = [];
+
+        setInterval(() => { 
+            const agora = new Date();
+            const time = agora.toLocaleTimeString('pt-BR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').innerText = time;
+        }, 1000);
+
+        setTimeout(() => { 
+            document.getElementById('splash').style.opacity = '0'; 
+            setTimeout(() => document.getElementById('splash').style.display = 'none', 800);
+        }, 2000);
+
+        async function enviar() {
+            const input = document.getElementById('userInput');
+            const box = document.getElementById('msg-list');
+            const text = input.value.trim();
+            if(!text) return;
+
+            box.innerHTML += `<div class="flex justify-end"><div class="user-bubble p-4 text-sm max-w-[85%] shadow-md">${text}</div></div>`;
+            input.value = "";
+            scrollChat();
+
+            // LÓGICA DE IMAGEM (Se a frase tiver 'imagem' ou 'foto', ele gera)
+            if (text.toLowerCase().includes("imagem") || text.toLowerCase().includes("foto")) {
+                const promptImagem = text.replace(/crie|gere|uma|imagem|foto|de|desenhe/gi, "").trim();
+                const randomSeed = Math.floor(Math.random() * 9999);
+                const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptImagem)}?seed=${randomSeed}&width=1024&height=1024&nologo=true`;
+                
+                renderAI(`Gerando imagem sobre: **${promptImagem}**...<br><img src="${imgUrl}" class="mt-2 rounded-lg border border-pink-500 w-full glow-pink" onload="scrollChat()">`);
+                return;
+            }
+
+            // LÓGICA DE TEXTO (Personalidade Normal)
+            const systemPrompt = `Você é a !espenner IA. Seu desenvolvedor é o Kayque. Responda de forma profissional, educada e clara, sem usar gírias de rua.`;
+
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${API_KEY}` },
+                    body: JSON.stringify({
+                        model: "llama-3.3-70b-versatile",
+                        messages: [{ role: "system", content: systemPrompt }, ...memory, { role: "user", content: text }]
+                    })
+                });
+                
+                const data = await res.json();
+                const aiRes = data.choices[0].message.content;
+
+                renderAI(aiRes.replace(/\n/g, '<br>'));
+                memory.push({role: "user", content: text}, {role: "assistant", content: aiRes});
+            } catch (e) { 
+                console.error(e);
+                box.innerHTML += `<div class="text-red-500 text-center text-xs">Erro na conexão.</div>`;
+            }
+        }
+
+        function renderAI(conteudo) {
+            const box = document.getElementById('msg-list');
+            box.innerHTML += `
+                <div class="flex flex-col items-start space-y-1">
+                    <span class="text-[10px] font-black text-pink-500 ml-2 uppercase tracking-tighter italic">!espenner IA ⚡</span>
+                    <div class="ai-bubble p-4 text-sm max-w-[90%] leading-relaxed glow-pink">
+                        ${conteudo}
+                    </div>
+                </div>`;
+            scrollChat();
+        }
+
+        function scrollChat() {
+            const win = document.getElementById('chat-window');
+            win.scrollTo({ top: win.scrollHeight, behavior: 'smooth' });
+        }
+
+        document.getElementById('userInput').onkeypress = (e) => { if(e.key === 'Enter') enviar(); };
+    </script>
+</body>
+</html>
